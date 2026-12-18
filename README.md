@@ -1,292 +1,268 @@
 # AI Career Platform
 
-An AI-powered career development platform that helps users optimize their resumes, find suitable job roles, and plan their career paths.
+An AI-powered full-stack career development and resume intelligence platform built with **React**, **Node.js/Express**, **MongoDB**, and a **Python NLP/ML engine**. The platform helps job seekers parse and evaluate their resumes, calculate job-role match scores, simulate career progression paths, forecast emerging skills, detect non-inclusive language, generate developer portfolios, practice tailored interviews, and chat with a context-aware AI career mentor.
 
-## Environment Setup
+---
 
-Before running the application, you need to set up environment variables:
+## Features and Functionality
 
-1. Copy the example environment files:
-   ```bash
-   cp backend/.env.example backend/.env
-   cp frontend/.env.example frontend/.env
-   ```
+1. **Authentication & User Profile Management**
+   - Email/password registration and login using `bcryptjs` password hashing and JSON Web Tokens (`jsonwebtoken`).
+   - **Google OAuth 2.0** sign-in (`passport-google-oauth20`) with automatic account linking for matching email addresses.
+   - Protected dashboard routes, profile management, and light/dark theme switching.
 
-2. Update the `.env` files with your actual credentials:
-   - MongoDB connection string
-   - Google OAuth credentials
-   - API keys for AI services
-   - Other required environment variables
+2. **Resume Upload & NLP Parsing**
+   - Drag-and-drop upload for **PDF**, **DOC**, **DOCX**, and text resumes (`multer`, `PyPDF2`, `python-docx`).
+   - Automated extraction of contact details (name, email, phone), technical/soft skills, work experience, education, and project sections using **spaCy** (`en_core_web_sm`), **NLTK**, and regex pipelines.
 
-**Important**: Never commit your actual `.env` files to version control. The `.gitignore` file is configured to exclude them.
+3. **Job Role Matching & Recommendations**
+   - Calculates a percentage match score against target job roles by comparing extracted resume skills with role requirements.
+   - Highlights matching vs. missing skills and provides location-adjusted salary estimates.
+   - Ranks recommended roles using **TF-IDF vectorization** and **cosine similarity** (`scikit-learn`).
 
-## Features
+4. **AI Career Path Simulator**
+   - Generates a multi-step career progression roadmap (e.g., *Junior* → *Target Role* → *Senior*) with estimated timeframes, required skills, and recommended skills to acquire.
 
-1. **Resume Upload & Parsing**
-   - Upload resumes in PDF, DOC, or DOCX formats
-   - Automatic parsing and extraction of key information
+5. **Future Skill Predictor (2–5 Year Forecast)**
+   - Predicts high-demand upcoming skills based on a candidate's current skill set using skill-progression mappings, TF-IDF similarity analysis, and industry growth trend data.
 
-2. **Job Role Matching**
-   - Enter a job role to see how well your resume matches
-   - Get a match score and recommendations for improvement
-   - Identify missing skills for your target role
+6. **Bias & Inclusivity Checker**
+   - Scans resume content for gendered, age-based, and cultural bias terms along with masculine/feminine pronoun usage counts.
+   - Suggests neutral alternatives and generates a downloadable corrected version of the resume.
 
-3. **AI Career Path Simulator**
-   - Shows future career outcomes based on skills you add/learn
-   - Provides step-by-step career progression guidance
+7. **AI Portfolio Generator**
+   - Parses project entries, contact info, and skills from the uploaded resume (or falls back to skill-matched project templates) to assemble a structured portfolio preview and shareable demo URL.
 
-4. **Future Skill Predictor (2-5 Year Forecast)**
-   - Predicts upcoming in-demand skills before they peak
-   - Helps users stay ahead of industry trends
+8. **Interview Practice**
+   - Predicts tailored **Technical** and **Behavioral** interview questions (tagged by difficulty) from the user's resume data, complete with an interactive practice timer, answer box, and score tracking.
 
-5. **Bias & Inclusivity Checker**
-   - Ensures resumes are free of biased or non-inclusive language
-   - Provides suggestions for improvement
+9. **AI Mentor Chat**
+   - Conversational career assistant that analyzes user intent (learning guidance, project ideas, career advice, learning resources) using spaCy and generates tailored responses grounded in the user's uploaded resume.
 
-6. **AI Portfolio Generator**
-   - Converts resume information into a professional portfolio
-   - Generates project ideas and portfolio website
+---
 
-7. **AI Mentor Chat**
-   - Get personalized career guidance based on your resume and goals
-   - Ask questions about career paths, skill development, and project ideas
-   - Receive tailored advice for your specific situation
+## Technologies Used
 
-## Technology Stack
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, React Router DOM v7, Axios, CSS3 (custom responsive UI + dark/light theme) |
+| **Backend API** | Node.js, Express.js, Mongoose (MongoDB), Passport.js (`passport-google-oauth20`), `express-session`, `jsonwebtoken`, `bcryptjs` / `bcrypt`, `multer`, `cors`, `dotenv` |
+| **AI / ML / NLP (Python)** | Python 3, `spaCy` (`en_core_web_sm`), `NLTK` (tokenization, stopwords, WordNet lemmatization), `scikit-learn` (`TfidfVectorizer`, `cosine_similarity`, `KMeans`, `PCA`), `PyPDF2`, `python-docx`, `pandas`, `numpy`, `transformers`, `beautifulsoup4`, `requests` |
+| **Deployment** | Docker (`backend/Dockerfile`), Render (`render.yaml`), Vercel (`frontend/vercel.json`) |
 
-### Frontend
-- React.js
-- CSS3 for styling
-- Axios for API requests
+---
 
-### Backend
-- Node.js with Express.js
-- Multer for file uploads
-- PDF-Parse for PDF processing
-- Natural for NLP tasks
+## Application Architecture
 
-### AI/ML Components
-- NLP models for resume parsing
-- Machine learning models for skill matching
-- Predictive models for future skills forecasting
-- Python libraries: NLTK, spaCy, scikit-learn, pandas, numpy
+The platform uses a **three-tier decoupled architecture** where the React frontend communicates with the Express REST API, and Express delegates compute-heavy NLP/ML operations to the Python AI engine through a Node.js `child_process.spawn` bridge.
 
-## Project Structure
-
+```mermaid
+flowchart LR
+    User["User Browser (React 18 SPA)"] -->|REST / JSON & OAuth| API["Node.js + Express Server (server.js)"]
+    API -->|Mongoose ODM| DB[("MongoDB Atlas")]
+    API -->|Google OAuth 2.0| Google["Google Identity"]
+    API -->|child_process.spawn| Bridge["Python Bridge (python_bridge.js)"]
+    Bridge -->|CLI Operations & JSON stdout| Engine["Python AI Engine (ai_career_engine.py)"]
+    Engine -->|spaCy / NLTK / scikit-learn| Data["Real-Time Data & Cache (real_time_data.py)"]
 ```
-ai-career-platform/
+
+### Project Structure
+
+```text
+ai-platform/
+├── backend/
+│   ├── controllers/         # authController.js, careerController.js, resumeController.js
+│   ├── middleware/          # authMiddleware.js (JWT verification)
+│   ├── models/              # User.js (email/password + sparse googleId schema)
+│   ├── routes/              # authRoutes.js, googleAuthRoutes.js, resumeRoutes.js, careerRoutes.js, trendingRoutes.js
+│   ├── utils/
+│   │   ├── ai_career_engine.py   # Core Python NLP/ML engine (CLI interface)
+│   │   ├── python_bridge.js      # Node.js child_process.spawn wrappers
+│   │   ├── real_time_data.py     # Job market, salary, and trending skill data + caching
+│   │   ├── real_resume_parser.py
+│   │   ├── job_matcher.py
+│   │   └── setup_nltk.py
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── python_requirements.txt
+│   └── server.js
 ├── frontend/
 │   ├── public/
-│   └── src/
-│       ├── components/
-│       ├── services/
-│       ├── pages/
-│       ├── App.js
-│       └── index.js
-└── backend/
-    ├── controllers/
-    ├── models/
-    ├── routes/
-    ├── services/
-    ├── utils/
-    └── server.js
+│   ├── src/
+│   │   ├── components/      # ResumeUpload, JobMatching, CareerPathSimulator, FutureSkillPredictor,
+│   │   │                    # BiasChecker, PortfolioGenerator, InterviewPractice, AIMentorChat, Sidebar, ThemeToggle
+│   │   ├── config/          # apiConfig.js
+│   │   ├── pages/           # HomePage, Login, Register, Dashboard, Profile
+│   │   ├── services/        # api.js (Axios client)
+│   │   └── App.js
+│   ├── package.json
+│   └── vercel.json
+├── docs/
+│   └── screenshots/         # Application demo screenshots
+├── render.yaml
+├── setup.bat / setup.sh
+└── README.md
 ```
 
-## Setup Instructions
+### Core API Endpoints
+
+- **Auth**: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/profile`, `GET /api/auth/google`, `GET /api/auth/google/callback`
+- **Resume & Matching**: `POST /api/resume/upload`, `POST /api/resume/match`, `POST /api/resume/simulate-career`
+- **Career Tools**: `POST /api/trending/predict-skills`, `POST /api/career/predict-skills`, `POST /api/career/check-bias`, `POST /api/career/generate-portfolio`, `POST /api/career/predict-interview-questions`, `POST /api/career/ai-mentor`
+- **Health**: `GET /health`
+
+---
+
+## Setup and Installation Instructions
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- npm (v6 or higher)
-- Python 3.8 or higher
 
-### Automated Setup (Recommended)
-Run the setup script from the root directory:
+- **Node.js** (v18+ recommended) and **npm**
+- **Python** (3.9+ recommended) and **pip**
+- **MongoDB** (local instance or [MongoDB Atlas](https://www.mongodb.com/atlas) URI)
+- *(Optional)* **Google OAuth 2.0** Client ID and Secret (see [SETUP_GOOGLE_OAUTH.md](SETUP_GOOGLE_OAUTH.md))
 
-**Windows:**
-```
-setup.bat
-```
+### 1. Clone the Repository
 
-**Linux/Mac:**
-```
-chmod +x setup.sh
-./setup.sh
+```bash
+git clone https://github.com/manicharanreddy/ai-platform.git
+cd ai-platform
 ```
 
-### Manual Setup
+### 2. Backend Setup (Node.js + Python NLP/ML)
 
-#### Backend Setup
-1. Navigate to the backend directory:
-   ```
-   cd backend
-   ```
+```bash
+cd backend
+npm install
+```
 
-2. Install Node.js dependencies:
-   ```
-   npm install
-   ```
+Create and activate a Python virtual environment, then install Python dependencies and NLP models:
 
-3. Set up Python virtual environment:
-   ```
-   python -m venv ai_career_env
-   ```
+**Windows (PowerShell / CMD):**
+```bat
+python -m venv ai_career_env
+ai_career_env\Scripts\activate
+pip install -r python_requirements.txt
+python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('omw-1.4')"
+python -m spacy download en_core_web_sm
+```
 
-4. Activate the virtual environment:
-   
-   **Windows:**
-   ```
-   ai_career_env\Scripts\activate
-   ```
-   
-   **Linux/Mac:**
-   ```
-   source ai_career_env/bin/activate
-   ```
+**macOS / Linux:**
+```bash
+python3 -m venv ai_career_env
+source ai_career_env/bin/activate
+pip install -r python_requirements.txt
+python3 -c "import nltk; nltk.download('punkt'); nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('omw-1.4')"
+python3 -m spacy download en_core_web_sm
+```
 
-5. Install Python dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
+> **Note:** `backend/utils/python_bridge.js` locates the Python executable via `getPythonPath()`. Ensure your active Python environment matches the configured path for local development.
 
-6. Download required NLTK data:
-   ```
-   # While in the virtual environment
-   python -c "import nltk; nltk.download('punkt'); nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('omw-1.4')"
-   ```
+Create a `backend/.env` file with your credentials:
 
-7. Start the server:
-   ```
+```env
+PORT=5000
+MONGODB_URI=<your-mongodb-connection-string>
+JWT_SECRET=<your-jwt-secret>
+SESSION_SECRET=<your-session-secret>
+BACKEND_URL=http://localhost:5000
+FRONTEND_URL=http://localhost:3000
+CLIENT_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=<your-google-client-id>
+GOOGLE_CLIENT_SECRET=<your-google-client-secret>
+GEMINI_API_KEY=<your-gemini-api-key>
+```
+
+### 3. Frontend Setup
+
+```bash
+cd ../frontend
+npm install
+```
+
+Create a `frontend/.env` file:
+
+```env
+REACT_APP_API_BASE_URL=http://localhost:5000/api
+```
+
+---
+
+## Instructions to Run the Application
+
+1. **Start the Backend Server** (from `backend/`):
+   ```bash
    npm start
-   ```
-   or for development with auto-restart:
-   ```
+   # or for auto-reload during development:
    npm run dev
    ```
+   The API server starts on `http://localhost:5000` (health check at `http://localhost:5000/health`).
 
-#### Frontend Setup
-1. Navigate to the frontend directory:
-   ```
-   cd frontend
-   ```
-
-2. Install dependencies:
-   ```
-   npm install
-   ```
-
-3. Start the development server:
-   ```
+2. **Start the Frontend Development Server** (in a second terminal, from `frontend/`):
+   ```bash
    npm start
    ```
+   The React application opens at `http://localhost:3000`.
 
-## API Endpoints
+### Cloud Deployment
 
-- `POST /api/resume/upload` - Upload and parse a resume
-- `POST /api/job/match` - Get job matching score and recommendations
-- `POST /api/career/simulate` - Simulate career path based on skills
-- `POST /api/skills/predict` - Predict future in-demand skills
-- `POST /api/bias/check` - Check resume for biased language
-- `POST /api/portfolio/generate` - Generate portfolio from resume data
-- `POST /api/career/ai-mentor` - Get AI mentor responses for career guidance
+- **Backend (Render + Docker)**: Configured via [`backend/Dockerfile`](backend/Dockerfile) and [`render.yaml`](render.yaml) — see [RENDER_SETUP.md](RENDER_SETUP.md).
+- **Frontend (Vercel)**: Configured via [`frontend/vercel.json`](frontend/vercel.json) with SPA rewrites. Set `REACT_APP_API_BASE_URL` to your deployed backend URL.
 
-## Future Enhancements
+---
 
-1. Integration with job boards for real-time job recommendations
-2. LinkedIn profile analysis and optimization
-3. Salary prediction based on skills and experience
-4. Interview preparation tools with AI-generated questions
-5. Personalized learning path recommendations
-6. Industry trend analysis and visualization
+## Screenshots and Demonstration
 
-## Contributing
+Below is a walkthrough of the core features captured from the running application:
 
-Contributions are welcome! Please fork the repository and submit a pull request with your changes.
+### Dashboard Overview
+![Dashboard Overview](docs/screenshots/dashboard.png)
+
+### Resume Upload & NLP Parsing
+![Resume Parsing Results](docs/screenshots/resume-parsing.png)
+
+### Job Role Matching
+![Job Role Matching](docs/screenshots/job-matching.png)
+
+### AI Career Path Simulator
+![AI Career Path Simulator](docs/screenshots/career-path.png)
+
+### Future Skill Predictor (2–5 Year Forecast)
+![Future Skill Predictor](docs/screenshots/future-skills.png)
+
+### Bias & Inclusivity Checker
+![Bias and Inclusivity Checker](docs/screenshots/bias-checker.png)
+
+### AI Portfolio Generator
+![AI Portfolio Generator](docs/screenshots/portfolio-generator.png)
+
+### AI Interview Practice
+![Interview Practice](docs/screenshots/interview-practice.png)
+
+---
+
+## AI Development Experience with Code0
+
+Building a polyglot application that combines a **React** frontend, an **Express/MongoDB** backend, and a **Python NLP/ML** engine required coordinating multiple runtimes, data schemas, and error boundaries. Using **Code0** as an AI development partner significantly accelerated implementation and debugging—especially at the seam where Node.js invokes Python scripts and parses structured ML outputs.
+
+Instead of manually boilerplate-coding repetitive regex extractors, subprocess handlers, and controller wrappers, Code0 helped iterate rapidly from initial prototypes to a robust multi-operation Python CLI engine and Node.js bridge, while catching edge cases around process timeouts, JSON serialization, and cross-environment Python paths.
+
+### Specific Tasks Where Code0 Was Used During Development
+
+1. **Building the Python NLP/ML Career Engine (`backend/utils/ai_career_engine.py`)**
+   - Used Code0 to structure the `AICareerEngine` class with `PyPDF2` and `python-docx` text extraction, `spaCy` (`en_core_web_sm`) entity recognition, `NLTK` tokenization/lemmatization, and `scikit-learn` TF-IDF + cosine similarity scoring across 7 CLI operations (`parse`, `match`, `recommend`, `trending`, `predict_future`, `predict_questions`, `ai_mentor`).
+
+2. **Implementing and Debugging the Node.js–Python Bridge (`backend/utils/python_bridge.js`)**
+   - Used Code0 to build the `child_process.spawn` wrapper functions (`parseResume`, `matchJob`, `getJobRecommendations`, `getTrendingSkills`, `predictFutureSkillsML`, `predictInterviewQuestions`, `getAIMentorResponse`), handle `stdout`/`stderr` JSON parsing, manage OS-specific Python paths (`getPythonPath`), and debug process timeout behavior when running heavier NLP workloads.
+
+3. **Developing Skill Forecasting & Job Recommendation Pipelines (`ai_career_engine.py` & `real_time_data.py`)**
+   - Used Code0 to implement `calculate_match_score`, `get_job_recommendations`, and `predict_future_skills_ml`, combining skill-overlap metrics, TF-IDF vector matching, and skill-progression graphs with cached market/salary data (`RealTimeDataFetcher`).
+
+4. **Connecting Express Controllers to the Python Engine (`backend/controllers/resumeController.js` & `careerController.js`)**
+   - Used Code0 to wire Express endpoints (`uploadResume`, `getJobMatch`, `simulateCareerPath`, `predictFutureSkills`, `predictInterviewQuestions`, `getAIMentorResponse`) to the Python bridge, sanitize incoming `resumeData` payloads before serialization, and return structured fallback/error responses to the React UI.
+
+---
 
 ## License
 
-This project is licensed under the MIT License.
-
-## Deployment
-
-The AI Career Platform can be deployed to cloud platforms for public access. The application consists of a React.js frontend and a Node.js/Express backend with MongoDB Atlas database integration.
-
-### Prerequisites for Deployment
-
-- Node.js (v14 or higher)
-- npm (v6 or higher)
-- Heroku CLI (for backend deployment)
-- Vercel CLI or Netlify CLI (for frontend deployment)
-
-### Deployment Options
-
-We provide two deployment scripts to automate the process:
-
-#### Windows Deployment
-Run the deployment script:
-```bash
-deploy.bat
-```
-
-#### Unix/Linux/macOS Deployment
-Run the deployment script:
-```bash
-chmod +x deploy.sh
-./deploy.sh
-```
-
-### Render Deployment (Recommended for Full Python Functionality)
-
-For deploying the backend with full Python AI functionality, we recommend using Render. The application has been configured to work properly with Render's infrastructure.
-
-#### Prerequisites for Render Deployment
-
-- A GitHub, GitLab, or Bitbucket repository containing your code
-- MongoDB Atlas account for database hosting
-- Render account at https://render.com
-
-#### Deployment Steps
-
-1. Push your code to a Git repository (GitHub, GitLab, or Bitbucket)
-2. Follow the detailed instructions in the [RENDER_SETUP.md](RENDER_SETUP.md) file to configure your Render service
-3. The Dockerfile in the `/backend` directory ensures Python and all dependencies are properly installed
-4. The build process will automatically install Python packages and download required NLTK/spaCy models
-
-### Manual Deployment Steps
-
-#### Backend Deployment (to Heroku)
-
-1. Install Heroku CLI from https://devcenter.heroku.com/articles/heroku-cli
-2. Login to Heroku: `heroku login`
-3. Navigate to the backend directory: `cd backend`
-4. Create a new Heroku app: `heroku create your-app-name-backend`
-5. Set environment variables:
-   ```bash
-   heroku config:set MONGODB_URI="mongodb+srv://aiuser:Manicharan%4012@cluster0.7pa4of5.mongodb.net/ai-career-platform?retryWrites=true&w=majority"
-   heroku config:set JWT_SECRET="your_secure_jwt_secret_here"
-   heroku config:set GEMINI_API_KEY="AIzaSyBcZLRzxeeYffXS5gonBHz3J-SodNyrMpQ"
-   ```
-6. Deploy the app: `git push heroku main`
-
-#### Frontend Deployment (to Vercel or Netlify)
-
-1. **Using Vercel:**
-   - Install Vercel CLI: `npm install -g vercel`
-   - Login to Vercel: `vercel login`
-   - Navigate to frontend directory: `cd frontend`
-   - Deploy with environment variable: `vercel --prod --env REACT_APP_API_BASE_URL=YOUR_BACKEND_URL`
-
-2. **Using Netlify:**
-   - Install Netlify CLI: `npm install -g netlify-cli`
-   - Login to Netlify: `netlify login`
-   - Build the project: `npm run build`
-   - Deploy: `netlify deploy --dir=build --prod`
-
-### Environment Variables
-
-#### Backend (Heroku)
-- `MONGODB_URI`: MongoDB Atlas connection string
-- `JWT_SECRET`: Secret for JWT token generation
-- `GEMINI_API_KEY`: Google Gemini API key
-
-#### Frontend (Vercel/Netlify)
-- `REACT_APP_API_BASE_URL`: URL of the deployed backend API
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
